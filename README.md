@@ -19,6 +19,9 @@ and Präg, *SMR* 2025) with the framework, then evaluates cultural fine-tuning, 
 can move a model toward the survey center without improving how it represents the
 differences within the population.
 
+The paper is accepted at ICLR 2027: [project page](https://minds-lab-utfpr.github.io/population-fidelity-page/),
+[arXiv](https://arxiv.org/abs/2609.36253).
+
 ## Install
 
 ```bash
@@ -29,7 +32,8 @@ uv sync --locked --group dev --extra culture --extra hub
 3–4 and every notebook redraw), `hub` (the dataset), `inference` (experiment 2),
 `api` (experiment 5), `muse` (`muse_glimmer_30b` alone).
 
-The analysis reads a small part of the upstream replication package:
+The analysis reads a small part of the upstream replication package, which comes
+with the [dataset](#dataset) and needs access to it:
 
 ```bash
 uv run --no-sync python -m machine_bias_reproduction hub pull --groups upstream
@@ -101,10 +105,12 @@ table and figure set.
 
 ## Dataset
 
-The dataset will be published on Hugging Face with the paper, and its link will go
-here. It holds every derived table under `outputs/`, the raw per-prompt records as
-parquet, and the upstream subset. Until then it stays private, so `pull` needs a
-token with access to the organization (`hf auth login`).
+The dataset is on Hugging Face as
+[TowardsSociallyGroundedAISafety](https://huggingface.co/datasets/MInDS-lab-UTFPR/TowardsSociallyGroundedAISafety).
+It is gated: request access on its page, then log in with the approved account
+(`hf auth login`) before `pull`. It holds the derived tables under `outputs/`, the
+raw per-prompt records as parquet, and the upstream subset. The cell-size and
+bootstrap tables are newer than the release and are only in this repository.
 
 ```bash
 uv run --no-sync python -m machine_bias_reproduction hub status
@@ -116,14 +122,26 @@ The survey data are the World Values Survey's, and the replication package terms
 govern their reuse. SubPOP-Eval derives from NORC's General Social Survey 2022; it is
 gated under CC-BY-NC-SA-4.0 and is never redistributed here.
 
+## Adapters
+
+The fine-tuned adapters are trained in
+[CultureFinetuneSteerMLLM](https://github.com/neemiasbsilva/CultureFinetuneSteerMLLM).
+Some of them are on Hugging Face, in
+[Culture-Steering-MLLM-Collection](https://huggingface.co/MInDS-lab-UTFPR/Culture-Steering-MLLM-Collection):
+the German and Mexican adapters of Gemma-4-31B, Gemma-4-E4B and Qwen3-VL-8B, and
+the SimLLCultureDist adapter of Qwen3-VL-2B. The other adapters of the paper,
+including every SubPOP one, are not there and have to be trained.
+
 ## Citation
 
-```
-TODO
-```
-
-## Acknowledgments
-
-```
-TODO
+```bibtex
+@inproceedings{dasilva2027population,
+  title     = {Population Fidelity: Evaluating Population Representativeness in {LLM}s},
+  author    = {da Silva, Neemias B. and Lukk, Martin and Sutani, Ali and
+               Moturu, Abhishek and Yang, Harris and Silver, Daniel and
+               Ratto, Matt and Silva, Thiago H.},
+  booktitle = {The Fifteenth International Conference on Learning Representations},
+  year      = {2027},
+  url       = {https://arxiv.org/abs/2609.36253}
+}
 ```
