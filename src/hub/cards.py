@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-DATASET_REPO_ID = "MInDS-lab-UTFPR/TowardsSociallyGroundedAISafety"
+DATASET_REPO_ID = "MInDS-lab-UTFPR/LLM-population-fidelity"
 DATASET_URL = f"https://huggingface.co/datasets/{DATASET_REPO_ID}"
-GITHUB_URL = "https://github.com/CriticalMaking/TowardsSociallyGroundedAISafety"
+GITHUB_URL = "https://github.com/CriticalMaking/LLM-population-fidelity"
 
 FRONT_MATTER = """---
 pretty_name: Towards Socially Grounded AI Safety

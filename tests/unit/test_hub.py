@@ -212,7 +212,7 @@ def test_a_pulled_snapshots_bookkeeping_is_never_offered_for_upload(
 def test_dataset_card_names_the_lab_repository_and_the_served_arm() -> None:
     card = cards.dataset_card({"runs": 61, "parquet": 61, "tables": 400})
 
-    assert cards.DATASET_REPO_ID == "MInDS-lab-UTFPR/TowardsSociallyGroundedAISafety"
+    assert cards.DATASET_REPO_ID == "MInDS-lab-UTFPR/LLM-population-fidelity"
     assert cards.DATASET_URL in card
     assert "`culture/terra`" in card
     assert "the API exposes no" in card

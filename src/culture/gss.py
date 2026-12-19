@@ -69,7 +69,7 @@ EXPECTED_QUESTIONS = 133
 
 EXPECTED_SUBGROUPS = 22
 
-DEFAULT_GSS_SOURCE = PROJECT_ROOT.parent / "culture-mllm" / "data" / "raw" / "subpop"
+DEFAULT_GSS_SOURCE = PROJECT_ROOT.parent / "CultureFinetuneSteerMLLM" / "data" / "raw" / "subpop"
 
 GSS_ROOT = UPSTREAM_DIR / "subpop"
 
