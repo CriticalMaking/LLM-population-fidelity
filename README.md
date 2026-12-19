@@ -1,13 +1,12 @@
 # Population Fidelity: Evaluating Population Representativeness in LLMs
 
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![R](https://img.shields.io/badge/R-0.8%25-276DC3?logo=r&logoColor=white)
-![uv](https://img.shields.io/badge/uv-locked-DE5FE9?logo=uv&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.12-EE4C2C?logo=pytorch&logoColor=white)
-![Transformers](https://img.shields.io/badge/Transformers-5.8-FFD21E?logo=huggingface&logoColor=black)
-![Ruff](https://img.shields.io/badge/Ruff-passing-D7FF64?logo=ruff&logoColor=black)
-![mypy](https://img.shields.io/badge/mypy-strict-2A6DB2)
-![tests](https://img.shields.io/badge/tests-415-4c1)
+![A survey and four models, M1 to M4, that share its overall distribution of answers but place the groups A, B and C differently](figures/stylized_example/fig_pfs_toy_m4.png)
+
+**Four models that match the survey's overall answers exactly.** Curves show three
+groups, A to C, and the gray area is everyone together, identical in all five panels.
+M1 gives every group the same answers. M2 pushes the groups too far apart. M3 changes
+which groups differ most, and M4 reverses their order. Accuracy barely separates the
+four; adaptability and structure do.
 
 LLMs asked to answer as survey respondents compress the range of attitudes within a
 population and misplace particular subgroups. Population Fidelity scores a set of
@@ -106,7 +105,7 @@ table and figure set.
 ## Dataset
 
 The dataset is on Hugging Face as
-[TowardsSociallyGroundedAISafety](https://huggingface.co/datasets/MInDS-lab-UTFPR/TowardsSociallyGroundedAISafety).
+[LLM-population-fidelity](https://huggingface.co/datasets/MInDS-lab-UTFPR/LLM-population-fidelity).
 It is gated: request access on its page, then log in with the approved account
 (`hf auth login`) before `pull`. It holds the derived tables under `outputs/`, the
 raw per-prompt records as parquet, and the upstream subset. The cell-size and
@@ -122,15 +121,15 @@ The survey data are the World Values Survey's, and the replication package terms
 govern their reuse. SubPOP-Eval derives from NORC's General Social Survey 2022; it is
 gated under CC-BY-NC-SA-4.0 and is never redistributed here.
 
-## Adapters
+## Fine-Tuned LLM Weights
 
-The fine-tuned adapters are trained in
+The fine-tuned LLM weights are trained in
 [CultureFinetuneSteerMLLM](https://github.com/neemiasbsilva/CultureFinetuneSteerMLLM).
 Some of them are on Hugging Face, in
 [Culture-Steering-MLLM-Collection](https://huggingface.co/MInDS-lab-UTFPR/Culture-Steering-MLLM-Collection):
-the German and Mexican adapters of Gemma-4-31B, Gemma-4-E4B and Qwen3-VL-8B, and
-the SimLLCultureDist adapter of Qwen3-VL-2B. The other adapters of the paper,
-including every SubPOP one, are not there and have to be trained.
+the German and Mexican weights of Gemma-4-31B, Gemma-4-E4B and Qwen3-VL-8B, and
+the SimLLCultureDist weights of Qwen3-VL-2B. The paper's other weights, including
+every SubPOP set, are not there and have to be trained.
 
 ## Citation
 
