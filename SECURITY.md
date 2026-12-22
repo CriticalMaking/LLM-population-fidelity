@@ -56,10 +56,13 @@ access to the checkout, since that is write access to the code being run.
 
 ## Current advisory dispositions
 
-Eight Dependabot alerts against `uv.lock` are dismissed rather than fixed. None
-is fixable without giving up something the reproduction depends on, and none is
-reachable from any code path this repository executes. The analysis is recorded
-here so the dismissals are reviewable rather than private.
+Thirty-nine Dependabot alerts against `uv.lock` are dismissed rather than fixed,
+and none is reachable from any code path this repository executes. Nine cannot
+be fixed without giving up something the reproduction depends on, or have no
+patched release. The thirty against filelock (9) have one, which the lock is
+not taking so that it stays the lock the paper's results were produced under.
+The analysis is recorded here so the dismissals are reviewable rather than
+private.
 
 Reviewed 2026-08-06 against `uv.lock` as of commit `4a3ab35`, and re-checked
 2026-08-16: `uv.lock` had not changed since `71fdae9` wrote it, the four pinned
@@ -80,24 +83,30 @@ bitsandbytes), all five are unchanged, and no run in `outputs/` has to be
 regenerated. The test suite gives the same result under both locks. The other
 four alerts are 4 to 7 below; 1 to 3 still hold as written.
 
-Re-checked 2026-12-22 for alert 97, which is 8 below. `uv.lock` is unchanged
-since the 2026-11-17 upgrade, and the five versions recorded in the run
-manifests still hold: 310 local runs on transformers 5.8.1, 62 on 5.15.0.
+Re-checked 2026-12-22, with 32 alerts open: one against transformers (97, which
+is 8 below), thirty against filelock 4.2.12 (67 to 96, 9) and one against
+pillow 13.0.0 (98, 10). `uv.lock` is unchanged since the 2026-11-17 upgrade, and
+the five versions recorded in the run manifests still hold: 310 local runs on
+transformers 5.8.1, 62 on 5.15.0. 1 to 7 still hold as written.
 
-### The dependency shape that governs all eight
+### The dependency shape
 
-Every affected subtree is an **optional extra**. A plain `uv sync` installs
-none of them: `torch` (and through it `setuptools`), `transformers` and
-`accelerate` arrive only with `--extra culture` or `--extra muse`, and
+Every affected subtree but pillow's is an **optional extra**. A plain `uv sync`
+installs none of them: `torch` (and through it `setuptools`), `transformers` and
+`accelerate` arrive only with `--extra culture` or `--extra muse`, `filelock`
+with those two or `--extra hub` (through `torch` and `huggingface-hub`), and
 `llama-cpp-python` (and through it `diskcache`) only with `--extra inference`.
 The analysis package itself — pandas, numpy, scipy, statsmodels, scikit-learn,
-matplotlib, seaborn — pulls in none of them.
+matplotlib, seaborn — pulls in none of them but pillow, which matplotlib
+requires (10).
 
 ```bash
 uv tree --frozen --invert --package setuptools     # -> torch, extras: culture, muse
 uv tree --frozen --invert --package transformers   # -> 5.8.1 extra: culture; 5.15.0 extra: muse
 uv tree --frozen --invert --package accelerate     # -> peft and the project, extras: culture, muse
 uv tree --frozen --invert --package diskcache      # -> llama-cpp-python, extra: inference
+uv tree --frozen --invert --package filelock       # -> huggingface-hub and torch, extras: culture, muse, hub
+uv tree --frozen --invert --package pillow         # -> matplotlib, every install
 ```
 
 ### 1. setuptools 81.0.0 — MANIFEST.in exclusion bypass via Unicode normalization
@@ -293,3 +302,91 @@ also needs `trust_remote_code`, which nothing here passes (6).
 
 Revisit 5 to 8 if inference ever saves a tokenizer, passes `trust_remote_code`,
 loads a checkpoint through accelerate directly, or serves a model over HTTP.
+
+### 9. filelock 4.2.12 — thirty advisories against its lock classes
+
+**Dismissed: vulnerable code is not actually used.** Alerts 67 to 96, all
+patched in 4.3.0; 67 to 70 cover 4.2.1 to 4.2.12, the rest 4.2.12 alone.
+
+Each advisory sits in one family of filelock's locks, and every POSIX one needs
+another local account that can write to, rename in or read the directory that
+holds the lock:
+
+| Lock class | Alerts |
+| --- | --- |
+| `ReadWriteLock`, `AsyncReadWriteLock` (SQLite) | 67, 72, 73, 84, 86, 88, 89, 96 |
+| `SoftReadWriteLock`, `AsyncSoftReadWriteLock` | 75, 81, 82, 87, 92, 95 |
+| `StrictSoftFileLock`, alone or beside soft locks | 71, 77, 78, 80, 91 |
+| Async exclusive and reader/writer locks | 85 |
+| `SoftFileLock` on POSIX | 69, 70, 83 |
+| Windows only | 68, 74, 76, 79, 90, 93, 94 |
+
+The Windows rows do not apply: the reproduction runs on macOS and Linux.
+Nothing in this repository imports filelock, and the packages that do take only
+`FileLock`, the operating system's own lock (`fcntl.flock` on macOS and Linux),
+which no advisory here concerns outside Windows. huggingface-hub takes one
+around each download, upload and token write; torch takes one only inside
+`torch._inductor` and `torch._dynamo`, which run under `torch.compile`, which
+nothing here calls (2).
+
+```bash
+grep -rnE "filelock|FileLock" src/ scripts/ tests/ notebooks/ *.sh    # no matches
+grep -rlE "SoftReadWriteLock|ReadWriteLock|StrictSoftFileLock|AsyncFileLock|SoftFileLock" \
+    --include='*.py' .venv/lib/python3.11/site-packages | grep -v '/filelock/'
+# -> huggingface_hub/utils/_fixes.py only
+```
+
+That one file is the only way into the table. When a filesystem refuses
+`flock`, huggingface-hub's `WeakFileLock` logs `FileSystem does not appear to
+support flock. Falling back to SoftFileLock` and takes a `SoftFileLock`
+instead, which brings in 69, 70 and 83. A run that never logs that line never
+took one. Even then, 69 and 70 need another account that can create entries in
+a shared sticky lock directory. Nothing here moves the Hugging Face cache away
+from the user's own (no tracked file sets `HF_HOME` or `HF_HUB_CACHE`), and the
+dataset downloads into the checkout (`src/hub/fetch.py` passes `local_dir`), so
+the locks sit in directories only the user writes. 83 needs processes that see a
+`/proc` mount from another PID namespace, a misconfigured container. At worst,
+any of the three lets two of the user's own processes download the same file at
+once.
+
+The fix changes filelock alone, and filelock enters no score, as on
+2026-11-17:
+
+```bash
+uv lock --dry-run --upgrade-package filelock    # Update filelock v4.2.12 -> v4.7.0, nothing else
+```
+
+It is held back only so the lock stays the one the paper's results were
+produced under, and it can be taken whenever the lock next moves. Revisit sooner
+if the Hugging Face cache or the download directory moves somewhere other
+accounts can write, if a run logs the `SoftFileLock` fallback, or if anything
+here starts using filelock's reader/writer, strict or async locks.
+
+### 10. pillow 13.0.0 — ImageMath integer division and modulo trap
+
+**Dismissed: vulnerable code is not actually used.** GHSA-rr9w-vmjp-9cg9
+(CVE-2026-137940) lists no patched release; its range is 13.0.0 and earlier,
+and 13.0.0 is the newest release the lock can take:
+
+```bash
+uv lock --dry-run --upgrade-package pillow    # No lockfile changes detected
+```
+
+ImageMath's integer divide and modulo check for a zero divisor but not for
+`INT32_MIN` divided by `-1`, which overflows and raises a hardware exception
+that ends the process. Reaching it takes an ImageMath expression that divides
+or takes a modulo by `-1` on a 32-bit integer (mode `I`) image holding
+`INT32_MIN`, which a crafted TIFF can supply. The worst outcome is a crash.
+
+Pillow is the one affected package every install has, because matplotlib
+requires it, but nothing here or in any installed package outside Pillow itself
+uses `ImageMath`. matplotlib writes the figures, and nothing here opens an
+image.
+
+```bash
+grep -rnE "ImageMath|from PIL|import PIL|Image\.open|imread" src/ scripts/ tests/ notebooks/ *.sh    # no matches
+grep -rlE "ImageMath" --include='*.py' .venv/lib/python3.11/site-packages | grep -v '/PIL/'          # no matches
+```
+
+Revisit if anything here starts calling `ImageMath` or reading images, and take
+the patched release when one appears.
