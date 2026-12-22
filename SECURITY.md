@@ -56,7 +56,7 @@ access to the checkout, since that is write access to the code being run.
 
 ## Current advisory dispositions
 
-Seven Dependabot alerts against `uv.lock` are dismissed rather than fixed. None
+Eight Dependabot alerts against `uv.lock` are dismissed rather than fixed. None
 is fixable without giving up something the reproduction depends on, and none is
 reachable from any code path this repository executes. The analysis is recorded
 here so the dismissals are reviewable rather than private.
@@ -80,7 +80,11 @@ bitsandbytes), all five are unchanged, and no run in `outputs/` has to be
 regenerated. The test suite gives the same result under both locks. The other
 four alerts are 4 to 7 below; 1 to 3 still hold as written.
 
-### The dependency shape that governs all seven
+Re-checked 2026-12-22 for alert 97, which is 8 below. `uv.lock` is unchanged
+since the 2026-11-17 upgrade, and the five versions recorded in the run
+manifests still hold: 310 local runs on transformers 5.8.1, 62 on 5.15.0.
+
+### The dependency shape that governs all eight
 
 Every affected subtree is an **optional extra**. A plain `uv sync` installs
 none of them: `torch` (and through it `setuptools`), `transformers` and
@@ -253,5 +257,39 @@ grep -rnE "import accelerate|from accelerate|load_checkpoint_(in_model|and_dispa
 grep -rlE "load_checkpoint_(in_model|and_dispatch)" .venv/lib/python3.11/site-packages/{transformers,peft}/      # no matches
 ```
 
-Revisit 5 to 7 if inference ever saves a tokenizer, passes `trust_remote_code`,
-or loads a checkpoint through accelerate directly.
+### 8. transformers 5.8.1 and 5.15.0 — `serve` model-pin bypass
+
+**Dismissed: vulnerable code is not actually used.** GHSA-p9cj-vqc4-6qf6
+(CVE-2026-145808), patched in 5.25.0. Both pins are in range: 5.8.1 under the
+`culture` extra and 5.15.0 under `muse`.
+
+The `transformers serve` command takes a `force_model` argument that should fix
+the model every request uses. Before 5.25.0 its `/load_model` and
+`/v1/audio/transcriptions` handlers ignore it, so any client that reaches the
+server can load any local directory or Hub repository. Those models are never
+unloaded, which can exhaust memory, and a server started with
+`trust_remote_code` will run the code those repositories ship.
+
+This repository never starts that server. The backend loads models in process
+through `from_pretrained` and serves no HTTP (`src/culture/backend.py`), and
+nothing runs the `transformers` CLI:
+
+```bash
+grep -rnE "transformers (serve|chat)|transformers-cli|force_model|/load_model|audio/transcriptions|uvicorn|fastapi" src/ scripts/ tests/ notebooks/ *.sh    # no matches
+```
+
+The server could not start here even if it were invoked. `serve` first checks
+`is_serve_available()`, which needs pydantic, fastapi, uvicorn and openai, and
+raises `ImportError` without them. fastapi and uvicorn are not in `uv.lock`
+under any extra or group:
+
+```bash
+grep -nE '^name = "(fastapi|uvicorn)"' uv.lock    # no matches
+```
+
+The upgrade would move both pins away from the stack behind every local run:
+the 310 manifests on 5.8.1 and the 62 on 5.15.0 (5). The code execution half
+also needs `trust_remote_code`, which nothing here passes (6).
+
+Revisit 5 to 8 if inference ever saves a tokenizer, passes `trust_remote_code`,
+loads a checkpoint through accelerate directly, or serves a model over HTTP.
