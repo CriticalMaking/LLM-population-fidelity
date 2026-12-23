@@ -136,11 +136,10 @@ every SubPOP set, are not there and have to be trained.
 ```bibtex
 @inproceedings{dasilva2027population,
   title     = {Population Fidelity: Evaluating Population Representativeness in {LLM}s},
-  author    = {da Silva, Neemias B. and Lukk, Martin and Sutani, Ali and
-               Moturu, Abhishek and Yang, Harris and Silver, Daniel and
-               Ratto, Matt and Silva, Thiago H.},
-  booktitle = {The Fifteenth International Conference on Learning Representations},
+  author    = {Neemias B. da Silva and Martin Lukk and Ali Sutani and Abhishek Moturu and
+               Harris Yang and Daniel Silver and Matt Ratto and Thiago H. Silva},
   year      = {2027},
-  url       = {https://arxiv.org/abs/2609.36253}
+  booktitle = {Proc. of the International Conference on Learning Representations (ICLR)},
+  address   = {San Francisco, CA, USA}
 }
 ```
